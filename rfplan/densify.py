@@ -16,9 +16,9 @@ def weak_weight(S4, S5, R4, R5, o4, o5):
         w += (rs - o.o2i < P.RSRP_MIN) * 1.0 * S.f_in + (rs < P.RSRP_MIN) * 2.0 + (sinr < 0) * 1.0
     return w
 
-def densify(zone, S4, S5, tilt4, tilt5, shadow_seed=101, max_new=16, min_gain=0.004, cell_m=250.0, ncand=10, min_dist_m=180.0, verbose=True):
+def densify(zone, S4, S5, tilt4, tilt5, pw4=None, pw5=None, shadow_seed=101, max_new=16, min_gain=0.004, cell_m=250.0, ncand=10, min_dist_m=180.0, verbose=True):
     o4, o5 = Optimizer(S4), Optimizer(S5)
-    R4 = S4.rsrp_matrix(tilt4, S4.az0); R5 = S5.rsrp_matrix(tilt5, S5.az0)
+    R4 = S4.rsrp_matrix(tilt4, S4.az0, pw4); R5 = S5.rsrp_matrix(tilt5, S5.az0, pw5)
     tot4 = np.power(10.0, R4 / 10.0, dtype=np.float32).sum(0, dtype=np.float64)
     tot5 = np.power(10.0, R5 / 10.0, dtype=np.float32).sum(0, dtype=np.float64)
     base = o4.score(R4, tot4) + o5.score(R5, tot5)
