@@ -45,19 +45,20 @@ for tech in ("4G", "5G"):
     tilt0 = sim.initial_tilt(isd, tech, s.nsec)
     k0 = s.kpis(s.rsrp_matrix(tilt0, az0)); sm0 = s.summary(k0)
     log(f"{tech} ANTES: RSRP_out={sm0['area_rsrp_out']:.3f} in={sm0['area_rsrp_in']:.3f} SINR≥0={sm0['sinr_ge0']:.3f}")
-    tl, az1, hist = Optimizer(s).run(tilt0, az0, passes=2, verbose=True)
+    tl, az1, pw1, hist = Optimizer(s).run(tilt0, az0, passes=2, verbose=True, pw=np.zeros(s.nsec))
     s.az0 = az1
-    k1 = s.kpis(s.rsrp_matrix(tl, az1)); sm1 = s.summary(k1)
+    k1 = s.kpis(s.rsrp_matrix(tl, az1, pw1)); sm1 = s.summary(k1)
     log(f"{tech} DESPUÉS: RSRP_out={sm1['area_rsrp_out']:.3f} in={sm1['area_rsrp_in']:.3f} SINR≥0={sm1['sinr_ge0']:.3f}")
-    state[tech] = dict(tilt0=tilt0, k0=k0, sm0=sm0, tilt=tl, az=az1, k=k1, sm=sm1)
+    state[tech] = dict(tilt0=tilt0, k0=k0, sm0=sm0, tilt=tl, az=az1, pw=pw1, k=k1, sm=sm1)
 
 # ---- 2b) escenario de densificación (solo evaluación; no modifica la red de 179 sitios)
 import copy
 S4d = sim.Sim(zone, pts, "4G", site_idx, state["4G"]["az"], shadow=shadow); S5d = sim.Sim(zone, pts, "5G", site_idx, state["5G"]["az"], shadow=shadow)
-t4d, t5d, added = densify(zone, S4d, S5d, state["4G"]["tilt"], state["5G"]["tilt"], max_new=12, min_gain=-1.0, ncand=8, verbose=False)
+t4d, t5d, added = densify(zone, S4d, S5d, state["4G"]["tilt"], state["5G"]["tilt"], pw4=state["4G"]["pw"], pw5=state["5G"]["pw"], max_new=12, min_gain=-1.0, ncand=8, verbose=False)
 dens = {}
 for tech, Sd, td in (("4G", S4d, t4d), ("5G", S5d, t5d)):
-    dens[tech] = Sd.summary(Sd.kpis(Sd.rsrp_matrix(td, Sd.az0)))
+    pwd = np.append(state[tech]["pw"], np.zeros(3 * len(added)))
+    dens[tech] = Sd.summary(Sd.kpis(Sd.rsrp_matrix(td, Sd.az0, pwd)))
 log("Densificación evaluada (+12 sitios):", {t: (round(d["area_rsrp_in"], 3), round(d["sinr_ge0"], 3)) for t, d in dens.items()})
 
 # ---- 3) plan de parámetros radio (sobre la red optimizada)
@@ -151,13 +152,13 @@ for tech in ("4G", "5G"):
             elec, mech = round(tot_tilt), 0
         tal = ",".join(str((7000 if tech == "4G" else 5000) + x + 1) for x in pl["tal"][sct])
         rows.append([f"CHI{si + 1:03d}_{'ABC'[sct % 3]}", f"CHI{si + 1:03d}", round(lat[si], 6), round(lon[si], 6), round(float(st["az"][sct]), 1),
-                     t["hbs"], mech, elec, int(pl["pci"][sct]), int(pl["pci"][sct] // 3), int(pl["pci"][sct] % 3), int(pl["pci"][sct] % 30),
+                     t["hbs"], mech, elec, float(st["pw"][sct]), int(pl["pci"][sct]), int(pl["pci"][sct] // 3), int(pl["pci"][sct] % 3), int(pl["pci"][sct] % 30),
                      int(pl["roots"][sct]), int(pl["kroot"][sct]), int(pl["ncs"][sct]), round(float(pl["r95"][sct]), 3),
                      (7000 if tech == "4G" else 5000) + int(cell_ta[sct]) + 1, tal, len(pl["N1"][sct])])
-    sheet(out, f"Celdas_{tech}", ["Celda", "Sitio", "Lat", "Lon", "Azimut (°)", "Altura antena (m)", "Tilt mecánico (°)", "Tilt eléctrico (°)",
+    sheet(out, f"Celdas_{tech}", ["Celda", "Sitio", "Lat", "Lon", "Azimut (°)", "Altura antena (m)", "Tilt mecánico (°)", "Tilt eléctrico (°)", "Δ Potencia (dB)",
                                   "PCI", "PCI grupo (N1)", "PCI id (mod 3)", "PCI mod 30", "Raíz ZC inicial (RootSequenceIndex)", "N.º raíces", "Ncs",
                                   "Radio P95 servido (km)", "TAC", "TAL (TACs)", "N.º vecinas"], rows,
-          [14, 10, 10, 10, 10, 10, 10, 10, 8, 10, 10, 10, 16, 9, 7, 12, 8, 18, 9])
+          [14, 10, 10, 10, 10, 10, 10, 10, 10, 8, 10, 10, 10, 16, 9, 7, 12, 8, 18, 9])
     v, vr = pl["vpci"], pl["vroots"]
 rows = []
 for tech in ("4G", "5G"):
@@ -204,6 +205,7 @@ summ = dict(layers=layers, nsites=len(pts), isd_m=float(isd), zone_area_km2=zone
             pci={t: plan[t]["vpci"] for t in plan}, prach={t: plan[t]["vroots"] for t in plan},
             ncs={t: {int(k_): int(v_) for k_, v_ in zip(*np.unique(plan[t]["ncs"], return_counts=True))} for t in plan},
             tilt={t: {int(k_): int(v_) for k_, v_ in zip(*np.unique(state[t]["tilt"], return_counts=True))} for t in state},
+            pw={t: {float(k_): int(v_) for k_, v_ in zip(*np.unique(state[t]["pw"], return_counts=True))} for t in state},
             tas=np.bincount(site_ta).tolist())
 json.dump(summ, open(OUT("resumen_resultados.json"), "w"), indent=1, ensure_ascii=False, default=lambda o: o.item() if hasattr(o, 'item') else str(o))
 log("LISTO →", a.out)
