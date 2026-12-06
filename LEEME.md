@@ -23,7 +23,7 @@ Esos resultados son PRELIMINARES. Para el informe final:
 - Zona: GeoJSON (WGS84) con el polígono de Chiclayo metropolitano (Chiclayo + José Leonardo Ortiz + La Victoria), ajustado a ≈ 85 km².
 
 ## Parámetros editables
-Todo está en `rfplan/params.py` (debe coincidir con la hoja `Supuestos` del Excel). Tabla de clutter: `CLUTTER` en el mismo archivo.
+Todo está en `rfplan/params.py` (debe coincidir con la hoja `Datos_Entrada` del Excel). Tabla de clutter: `CLUTTER` en el mismo archivo.
 
 ## Estructura
 - `rfplan/params.py` parámetros · `geo.py` zona/DEM/clutter · `sites.py` malla de sitios · `sim.py` propagación y KPIs
