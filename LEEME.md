@@ -13,7 +13,7 @@
 ## Cómo ejecutarlo
     pip install numpy scipy matplotlib openpyxl rasterio pyproj shapely
     python run_all.py                       # usa capas sintéticas (marcador de posición)
-    python run_all.py --dem dem.tif --clutter clutter.tif --polygon zona.geojson
+    python run_all.py --dem datos/dem_zona.tif --clutter datos/clutter.tif --polygon datos/zona.geojson
 
 ## IMPORTANTE: capas reales
 Sin `--dem`/`--clutter`/`--polygon` el programa usa DEM plano (30 m), clutter SINTÉTICO y un cuadrado de 85 km² centrado en la Plaza de Armas.
@@ -30,6 +30,6 @@ Todo está en `rfplan/params.py` (debe coincidir con la hoja `Datos_Entrada` del
 - `rfplan/optimize.py` tilt/azimut · `densify.py` sitios de relleno · `radioplan.py` PCI, PRACH, TA · `report.py` figuras y GIS
 
 ## Versión con datos reales (carpeta datos/)
-- dem.tif: SRTM 30 m (tile S07W080). zona.geojson: huella urbana ≈ 85 km². clutter.tif: clases 1–4 derivadas de ESA WorldCover 2021 (+ edificios OSM como apoyo).
-- Ejecución: python run_all.py --dem datos/dem.tif --clutter datos/clutter.tif --polygon datos/zona.geojson
+- dem_zona.tif: SRTM 30 m (tile S07W080) recortado a la zona + 4 km de margen (el DEM completo pesa 51 MB y no se incluye; los resultados de PCI/PRACH/TA son idénticos). zona.geojson: huella urbana ≈ 85 km². clutter.tif: clases 1–4 derivadas de ESA WorldCover 2021 (+ edificios OSM como apoyo).
+- Ejecución: python run_all.py --dem datos/dem_zona.tif --clutter datos/clutter.tif --polygon datos/zona.geojson
 - La carpeta salida/ contiene los resultados de esa corrida (los del informe).
