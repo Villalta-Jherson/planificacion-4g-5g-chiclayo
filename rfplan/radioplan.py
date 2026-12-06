@@ -156,7 +156,7 @@ def verify_pci(code, N1, N2, W=None):
 
 # ------------------------------------------------------------------ PRACH (Zadoff-Chu)
 def ncs_max_radius_km(ncs, delta_us=7.1):
-    """Radio máx. soportado: R = c/2 · (Ncs·T_seq/N_ZC − δ), T_seq = 800 µs (formato 0); δ = dispersión de retardo + guarda (supuesto)."""
+    """Radio máx. soportado: R = c/2 · (Ncs·T_seq/N_ZC − δ), T_seq = 800 µs (formato 0); δ = dispersión de retardo + guarda (criterio de diseño)."""
     return 0.15 * (ncs * 800.0 / N_ZC - delta_us)
 
 def choose_ncs(radius_km):
