@@ -1,4 +1,4 @@
-"""Parámetros del proyecto. Deben coincidir con la hoja 'Supuestos' del Excel (Link_Budget_Chiclayo_4G_5G.xlsx).
+"""Parámetros del proyecto. Deben coincidir con la hoja 'Datos_Entrada' del Excel (Link_Budget_Chiclayo_4G_5G.xlsx).
 check_excel() compara los radios de celda de Python contra los del Excel."""
 import math
 
@@ -10,7 +10,7 @@ UE_H = 1.5                                    # altura del móvil (m)
 UE_NET_GAIN = -3.0                            # dB: ganancia 0 dBi − 3 dB de pérdida por cuerpo/mano (igual que el Excel)
 RSRP_MIN = -105.0                             # dBm, consigna
 SIGMA_SF = 6.0                                # dB, 3GPP TR 38.901 UMa NLOS
-LOAD = 0.5                                    # carga media de las celdas interferentes (supuesto)
+LOAD = 0.5                                    # carga media de las celdas interferentes (parámetro de diseño)
 D_IN = 10.0                                   # m, distancia interior O2I
 K_B, T_K = 1.380649e-23, 290.0
 KB_DBM_HZ = 10 * math.log10(K_B * T_K * 1000)  # -173.98 dBm/Hz
