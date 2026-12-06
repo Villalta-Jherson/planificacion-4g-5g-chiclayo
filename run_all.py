@@ -51,6 +51,16 @@ for tech in ("4G", "5G"):
     log(f"{tech} DESPUÉS: RSRP_out={sm1['area_rsrp_out']:.3f} in={sm1['area_rsrp_in']:.3f} SINR≥0={sm1['sinr_ge0']:.3f}")
     state[tech] = dict(tilt0=tilt0, k0=k0, sm0=sm0, tilt=tl, az=az1, pw=pw1, k=k1, sm=sm1)
 
+# ---- 2c) validación con otras realizaciones de sombreado (la optimización usó una sola realización, semilla 11)
+valid = {}
+for seed_ in (21, 22, 23):
+    sh2 = sim.shadow_field(len(pts), zone.n, seed=seed_)
+    for tech in ("4G", "5G"):
+        sv = sim.Sim(zone, pts, tech, site_idx, state[tech]["az"], shadow=sh2)
+        kv = sv.kpis(sv.rsrp_matrix(state[tech]["tilt"], state[tech]["az"], state[tech]["pw"]))
+        valid.setdefault(tech, []).append(sv.summary(kv))
+log("Validación con otras semillas de sombreado:", {t: [(round(v["area_rsrp_out"], 3), round(v["sinr_ge0"], 3)) for v in vs] for t, vs in valid.items()})
+
 # ---- 2b) escenario de densificación (solo evaluación; no modifica la red de 179 sitios)
 import copy
 S4d = sim.Sim(zone, pts, "4G", site_idx, state["4G"]["az"], shadow=shadow); S5d = sim.Sim(zone, pts, "5G", site_idx, state["5G"]["az"], shadow=shadow)
@@ -92,7 +102,7 @@ for tech in ("4G", "5G"):
 log("TAs:", np.bincount(site_ta).tolist(), "sitios por TA")
 
 # ---- 4) mapas y figuras
-rep.flowchart(OUT("00_diagrama_flujo_metodologia.png"))
+# (el diagrama de flujo de la metodología es una figura estática: ver salida/00_diagrama_flujo_metodologia.png)
 rep.clutter_map(zone, pts, OUT("01_clutter.png"))
 for tech in ("4G", "5G"):
     st = state[tech]
@@ -201,7 +211,7 @@ ws.column_dimensions["A"].width = 140
 out.save(OUT("Anexo_Parametros_Radio_Chiclayo.xlsx"))
 
 summ = dict(layers=layers, nsites=len(pts), isd_m=float(isd), zone_area_km2=zone.area_km2, excel_check={k: list(v) for k, v in chk.items()},
-            antes={t: state[t]["sm0"] for t in state}, despues={t: state[t]["sm"] for t in state}, densificacion=dens,
+            antes={t: state[t]["sm0"] for t in state}, despues={t: state[t]["sm"] for t in state}, densificacion=dens, validacion_semillas=valid,
             pci={t: plan[t]["vpci"] for t in plan}, prach={t: plan[t]["vroots"] for t in plan},
             ncs={t: {int(k_): int(v_) for k_, v_ in zip(*np.unique(plan[t]["ncs"], return_counts=True))} for t in plan},
             tilt={t: {int(k_): int(v_) for k_, v_ in zip(*np.unique(state[t]["tilt"], return_counts=True))} for t in state},
